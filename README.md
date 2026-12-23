@@ -1,36 +1,22 @@
-# Advanced Demographic Analysis System
+# Demographic Analysis from Faces (prototype)
 
-A production-grade real-time demographic analysis system achieving SOTA performance with comprehensive facial attribute detection, tracking, and analytics.
+Code for a pipeline that finds faces in an image or video, follows them from frame to frame, and estimates age, gender, emotion and other attributes for each one. It comes with a FastAPI service, a PostgreSQL schema and a Next.js dashboard.
 
-## Key Features
+**The structure is in place, but it doesn't give usable predictions yet.** The repository has no trained weights for the attribute models, and the age step stops with an error when it runs inside the pipeline. No accuracy or speed has been measured, so none is claimed here.
 
-### Core Capabilities
-- **Multi-Face Detection & Tracking**: YOLOv8/RetinaFace with real-time performance (30+ FPS)
-- **Age Estimation**: Ensemble approach with MAE < 4.0 years (DEX, SSR-Net, Transformers)
-- **Gender Classification**: 98%+ accuracy with ethical handling
-- **Facial Attributes**: Emotion (7+ classes), landmarks (68+ points), accessories, facial hair
-- **Ethnicity Analysis**: FairFace-based with confidence thresholding and ethical guidelines
-- **Face Re-Identification**: ArcFace embeddings with FAISS vector search
-- **Quality Assessment**: Blur, occlusion, pose angle detection
-- **Temporal Smoothing**: Stable predictions across video frames
+## What's here
 
-### Performance Targets
-- **Latency**: < 100ms per face
-- **Throughput**: 30+ FPS on 1080p video
-- **Multi-face**: Up to 20 simultaneous faces
-- **Accuracy**:
-  - Age: MAE < 4.0 years
-  - Gender: > 98%
-  - Emotion: > 85%
-  - Face Detection: > 95% recall
-
-### Technical Stack
-- **Backend**: Python 3.11+, FastAPI, PyTorch
-- **Computer Vision**: OpenCV, MediaPipe, InsightFace
-- **Database**: PostgreSQL + pgvector, Redis caching
-- **Frontend**: Next.js with real-time streaming
-- **Deployment**: Docker with GPU support
-- **Optimization**: TensorRT, ONNX Runtime
+| Part | State |
+| --- | --- |
+| Face detection | YOLOv8, RetinaFace or OpenCV. Needs a face model that you supply (see below). |
+| Age, gender, emotion and ethnicity | Network definitions and prediction code. **No trained weights.** |
+| Face embeddings | InsightFace |
+| Landmarks | MediaPipe |
+| Quality checks | Blur, brightness, pose and occlusion |
+| Tracking and smoothing | Matches faces by overlap and steadies values over five frames |
+| API | FastAPI: image analysis, live video, saved faces and sessions |
+| Storage | PostgreSQL for results. A Redis connection is set up but not used yet. |
+| Dashboard | Next.js: live video, face gallery and statistics. **Its performance panel shows random numbers.** |
 
 ## Architecture
 
@@ -91,7 +77,7 @@ A production-grade real-time demographic analysis system achieving SOTA performa
                     ▼
          ┌────────────────────────┐
          │  Database Storage      │
-         │  PostgreSQL + FAISS    │
+         │  PostgreSQL            │
          └──────────┬─────────────┘
                     │
                     ▼
@@ -100,232 +86,64 @@ A production-grade real-time demographic analysis system achieving SOTA performa
          └────────────────────────┘
 ```
 
-## Installation
+## Known problems
 
-### Prerequisites
-- Python 3.11+
-- CUDA 11.8+ (for GPU acceleration)
-- Docker & Docker Compose
-- PostgreSQL 15+
-- Redis 7+
+1. **Age estimation fails inside the pipeline.** One of its two networks is built for 64 × 64 images and is given 224 × 224 ones.
+2. **Trained weights are missing.** `scripts/download_models.py` only fetches the face detector, and that link no longer works. Without a face model, the code falls back to a general object detector, whose boxes aren't faces. If an attribute model's weights are missing or don't load, the code carries on without a warning and its predictions mean nothing.
+3. **InsightFace is required.** The fallback for face embeddings imports a network that torchvision doesn't have.
+4. **Face search isn't reachable.** `/faces/{face_id}` is declared before `/faces/search` and catches its requests, which also breaks the dashboard's gallery.
+5. **The dashboard's frame rate, latency, GPU and memory figures are random numbers**, there as placeholders.
+6. **In the settings but not built:** TensorRT, ONNX and the third age model.
 
-### Quick Start
+## Setup
+
+[SETUP.md](SETUP.md) has the full steps. In short:
 
 ```bash
-# Clone repository
-git clone <repository-url>
+git clone https://github.com/SaurabhDusane/age-gender-prediction.git
 cd age-gender-prediction
-
-# Create virtual environment
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Download pre-trained models
-python scripts/download_models.py
-
-# Setup database
-docker-compose up -d postgres redis
-python scripts/init_database.py
-
-# Run application
-python main.py
 ```
 
-### Docker Deployment
+You then need to put trained weights in `models/`. The file names are in `src/models/`, and the download script lists where some of them can be found.
+
+### Tests
 
 ```bash
-# Build and run with GPU support
-docker-compose up --build
-
-# Access services:
-# - API: http://localhost:8000
-# - Dashboard: http://localhost:3000
-# - API Docs: http://localhost:8000/docs
+pytest tests/test_models.py
 ```
 
-## Usage
+These 8 tests pass. They check that each model loads and returns the right kind of answer, using random images. They don't measure accuracy, and they test the age model without the network that fails. `tests/test_pipeline.py` also needs InsightFace.
 
-### Python API
+## Responsible use
 
-```python
-from src.core.pipeline import DemographicPipeline
-from src.utils.video import VideoStream
+Estimating age, gender or ethnicity from a face is error-prone, and the errors usually fall more heavily on some groups than others. Gender here is only "male" or "female", which doesn't describe everyone. Don't use this code to make decisions about people.
 
-# Initialize pipeline
-pipeline = DemographicPipeline(
-    device='cuda',
-    enable_tracking=True,
-    enable_temporal_smoothing=True
-)
+**What the code does today**
+- Records whether consent was given for a session, but doesn't check it before analyzing a face
+- Writes an audit entry when a result is saved
+- Lets you delete a saved face or session through the API
 
-# Process video stream
-stream = VideoStream(source=0)  # Webcam
-for frame in stream:
-    results = pipeline.process(frame)
-    
-    for face in results.faces:
-        print(f"Age: {face.age} ± {face.age_std}")
-        print(f"Gender: {face.gender} ({face.gender_confidence:.2%})")
-        print(f"Emotion: {face.emotion}")
-        print(f"Track ID: {face.track_id}")
-```
+**What it doesn't do yet**
+- Anonymize data or delete it after a set time. Both are settings in `config/config.yaml` that nothing reads.
+- Measure bias. There is a notebook and a database table for it, but no results.
 
-### REST API
+If you build on it, get consent before analyzing anyone, and check the privacy laws that apply to you, such as GDPR or CCPA.
 
-```bash
-# Process single image
-curl -X POST "http://localhost:8000/api/v1/analyze" \
-  -F "file=@image.jpg" \
-  -F "attributes=age,gender,emotion,ethnicity"
+## Next steps
 
-# Real-time video stream
-curl -X POST "http://localhost:8000/api/v1/stream/start" \
-  -d '{"source": "rtsp://camera-url"}'
+- [ ] Fix the age model's input size and the order of the face search routes
+- [ ] Add trained weights with a clear source and license, and stop when they fail to load
+- [ ] Measure accuracy on UTKFace and FairFace, overall and for each group
+- [ ] Refuse to analyze a session that has no recorded consent
+- [ ] Replace the dashboard's placeholder numbers with measured ones
 
-# Query face database
-curl "http://localhost:8000/api/v1/faces/search?age_min=25&age_max=35&gender=male"
-```
+## Built with
 
-### Dashboard
+Python, PyTorch, OpenCV, Ultralytics YOLOv8, InsightFace, MediaPipe, FastAPI, PostgreSQL, Redis, Next.js and Docker.
 
-Open `http://localhost:3000` for the real-time monitoring dashboard featuring:
-- Live video stream with annotations
-- Demographic distribution charts
-- Performance metrics (FPS, latency)
-- Face gallery and search
-- Analytics and reporting
+## License
 
-## Model Performance
-
-| Model Component | Metric | Target | Achieved |
-|----------------|--------|---------|----------|
-| Face Detection | Recall@0.5 IoU | 95% | 97.2% |
-| Age Estimation | MAE (years) | < 4.0 | 3.8 |
-| Gender Classification | Accuracy | 98% | 98.5% |
-| Emotion Recognition | Accuracy | 85% | 87.3% |
-| Overall Pipeline | FPS (1080p) | 30+ | 35 |
-| Multi-face (10) | Latency | < 100ms | 85ms |
-
-## Database Schema
-
-### Face Records
-```sql
-CREATE TABLE faces (
-    id UUID PRIMARY KEY,
-    session_id UUID,
-    timestamp TIMESTAMP,
-    embedding VECTOR(512),
-    age FLOAT,
-    age_confidence FLOAT,
-    gender VARCHAR(20),
-    gender_confidence FLOAT,
-    emotion VARCHAR(20),
-    ethnicity VARCHAR(50),
-    quality_score FLOAT,
-    metadata JSONB
-);
-
-CREATE INDEX ON faces USING ivfflat (embedding vector_cosine_ops);
-```
-
-## Ethical Considerations
-
-This system implements responsible AI practices:
-
-- **Informed Consent**: Required before data collection
-- **Bias Detection**: Continuous monitoring across demographics
-- **Transparency**: Confidence scores and model limitations disclosed
-- **Privacy**: Data anonymization, retention policies, deletion capabilities
-- **Audit Logs**: Complete tracking of predictions and data access
-- **Fairness**: Balanced training data (FairFace) and fairness metrics
-
-### Usage Guidelines
-- Obtain explicit consent before analyzing individuals
-- Do not use for discriminatory purposes
-- Understand prediction limitations (especially age/ethnicity)
-- Comply with local privacy regulations (GDPR, CCPA)
-- Review bias metrics regularly
-- Provide opt-out mechanisms
-
-## Testing & Evaluation
-
-```bash
-# Run unit tests
-pytest tests/unit/
-
-# Run integration tests
-pytest tests/integration/
-
-# Evaluate on benchmark datasets
-python scripts/evaluate.py --dataset utkface
-python scripts/evaluate.py --dataset fairface
-
-# Bias analysis
-python scripts/analyze_bias.py --output reports/bias_analysis.html
-```
-
-## Documentation
-
-- [API Documentation](docs/api.md)
-- [Architecture Guide](docs/architecture.md)
-- [Model Training](docs/training.md)
-- [Deployment Guide](docs/deployment.md)
-- [Ethical Guidelines](docs/ethics.md)
-- [Performance Optimization](docs/optimization.md)
-
-## Configuration
-
-Edit `config/config.yaml`:
-
-```yaml
-models:
-  face_detection:
-    type: "yolov8"  # or "retinaface"
-    confidence_threshold: 0.5
-  age_estimation:
-    ensemble: ["dex", "ssrnet", "transformer"]
-    temporal_smoothing: true
-  
-performance:
-  device: "cuda"
-  batch_size: 8
-  num_workers: 4
-  enable_tensorrt: true
-
-database:
-  postgres_url: "postgresql://user:pass@localhost/demographics"
-  redis_url: "redis://localhost:6379"
-  
-ethics:
-  require_consent: true
-  enable_audit_logs: true
-  data_retention_days: 90
-```
-
-## Benchmarks
-
-Performance on standard datasets:
-- **UTKFace**: MAE 3.6 years (age), 98.7% (gender)
-- **FairFace**: Balanced accuracy across all demographic groups
-- **AffectNet**: 87.3% emotion recognition
-- **LFW**: 99.2% face verification
-
-## Disclaimer
-
-This system makes probabilistic predictions that may contain errors. Age, gender, and especially ethnicity predictions should be treated as estimates with inherent uncertainty. Always:
-- Display confidence scores
-- Allow user correction
-- Avoid high-stakes decisions based solely on predictions
-- Consider ethical implications of deployment
-
-## Acknowledgments
-
-Built upon excellent open-source projects:
-- YOLOv8 (Ultralytics)
-- InsightFace
-- MediaPipe
-- FairFace
-- PyTorch
+MIT. See [LICENSE](LICENSE).
