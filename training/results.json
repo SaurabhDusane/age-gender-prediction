@@ -1,0 +1,177 @@
+{
+  "training": {
+    "trained_on": 82407,
+    "held_out": 4337,
+    "history": [
+      {
+        "epoch": 1,
+        "held_out_gender": 0.8896,
+        "held_out_age_group": 0.5056,
+        "minutes": 5.6
+      },
+      {
+        "epoch": 2,
+        "held_out_gender": 0.8538,
+        "held_out_age_group": 0.5472,
+        "minutes": 5.6
+      },
+      {
+        "epoch": 3,
+        "held_out_gender": 0.9151,
+        "held_out_age_group": 0.5587,
+        "minutes": 7.0
+      },
+      {
+        "epoch": 4,
+        "held_out_gender": 0.9191,
+        "held_out_age_group": 0.5748,
+        "minutes": 6.0
+      }
+    ]
+  },
+  "test": {
+    "faces": 10954,
+    "gender_accuracy": 0.9177,
+    "gender_accuracy_95ci": [
+      0.9128,
+      0.9229
+    ],
+    "age_group_accuracy": 0.5759,
+    "age_group_accuracy_95ci": [
+      0.5664,
+      0.5848
+    ],
+    "age_within_one_group": 0.9522,
+    "baseline_most_common": {
+      "gender": 0.5288,
+      "age_group": 0.3013
+    },
+    "by_race_and_gender": {
+      "East Asian, Male": {
+        "faces": 777,
+        "gender_accuracy": 0.9202,
+        "age_group_accuracy": 0.601
+      },
+      "East Asian, Female": {
+        "faces": 773,
+        "gender_accuracy": 0.9172,
+        "age_group_accuracy": 0.6261
+      },
+      "Indian, Male": {
+        "faces": 753,
+        "gender_accuracy": 0.9349,
+        "age_group_accuracy": 0.5618
+      },
+      "Indian, Female": {
+        "faces": 763,
+        "gender_accuracy": 0.9227,
+        "age_group_accuracy": 0.5531
+      },
+      "Black, Male": {
+        "faces": 799,
+        "gender_accuracy": 0.8836,
+        "age_group_accuracy": 0.5482
+      },
+      "Black, Female": {
+        "faces": 757,
+        "gender_accuracy": 0.8217,
+        "age_group_accuracy": 0.5324
+      },
+      "White, Male": {
+        "faces": 1122,
+        "gender_accuracy": 0.9349,
+        "age_group_accuracy": 0.557
+      },
+      "White, Female": {
+        "faces": 963,
+        "gender_accuracy": 0.9107,
+        "age_group_accuracy": 0.5815
+      },
+      "Middle Eastern, Male": {
+        "faces": 813,
+        "gender_accuracy": 0.9557,
+        "age_group_accuracy": 0.6138
+      },
+      "Middle Eastern, Female": {
+        "faces": 396,
+        "gender_accuracy": 0.947,
+        "age_group_accuracy": 0.5985
+      },
+      "Latino_Hispanic, Male": {
+        "faces": 793,
+        "gender_accuracy": 0.9243,
+        "age_group_accuracy": 0.5902
+      },
+      "Latino_Hispanic, Female": {
+        "faces": 830,
+        "gender_accuracy": 0.9349,
+        "age_group_accuracy": 0.5687
+      },
+      "Southeast Asian, Male": {
+        "faces": 735,
+        "gender_accuracy": 0.9224,
+        "age_group_accuracy": 0.5769
+      },
+      "Southeast Asian, Female": {
+        "faces": 680,
+        "gender_accuracy": 0.9235,
+        "age_group_accuracy": 0.5676
+      }
+    },
+    "by_age_group": {
+      "0-2": {
+        "faces": 199,
+        "gender_accuracy": 0.7739,
+        "age_group_accuracy": 0.7035
+      },
+      "3-9": {
+        "faces": 1356,
+        "gender_accuracy": 0.8068,
+        "age_group_accuracy": 0.8296
+      },
+      "10-19": {
+        "faces": 1181,
+        "gender_accuracy": 0.8247,
+        "age_group_accuracy": 0.3802
+      },
+      "20-29": {
+        "faces": 3300,
+        "gender_accuracy": 0.9503,
+        "age_group_accuracy": 0.7067
+      },
+      "30-39": {
+        "faces": 2330,
+        "gender_accuracy": 0.9584,
+        "age_group_accuracy": 0.4923
+      },
+      "40-49": {
+        "faces": 1353,
+        "gender_accuracy": 0.963,
+        "age_group_accuracy": 0.4139
+      },
+      "50-59": {
+        "faces": 796,
+        "gender_accuracy": 0.951,
+        "age_group_accuracy": 0.4523
+      },
+      "60-69": {
+        "faces": 321,
+        "gender_accuracy": 0.9283,
+        "age_group_accuracy": 0.4611
+      },
+      "more than 70": {
+        "faces": 118,
+        "gender_accuracy": 0.8814,
+        "age_group_accuracy": 0.3983
+      }
+    }
+  },
+  "run": {
+    "date": "2026-12-25",
+    "dataset": "FairFace (CC BY 4.0), 0.25 margin, official validation split",
+    "model": "MobileNetV3-Large, 112x112 input",
+    "parameters": 2982523,
+    "torch": "2.16.0+cpu",
+    "machine": "4 CPU threads, x86_64"
+  }
+}
