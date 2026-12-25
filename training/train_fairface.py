@@ -2,7 +2,7 @@
 Train and test one small network that estimates age group and gender from a face crop.
 
     pip install torch torchvision pyarrow pillow
-    python training/train_fairface.py            # about an hour on 4 CPU cores
+    python training/train_fairface.py            # about 25 minutes on 4 CPU cores
     python training/train_fairface.py --eval     # only score saved weights
 
 Data: FairFace (Karkkainen and Joo, 2021, CC BY 4.0), 97,698 face crops labelled with
